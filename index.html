@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>幕写 · 大纲笔记</title>
+<meta name="description" content="幕写：一个单文件大纲笔记网页。大纲即思维导图，九套主题（含星空、流星、宇宙动态场景），内置「人生」文字模拟小游戏。">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div class="scene-fx" aria-hidden="true">
+  <div class="fx fx-stars" id="starField"></div>
+  <div class="fx fx-meteor">
+    <div class="moon"></div>
+    <svg class="grass" viewBox="0 0 400 110" preserveAspectRatio="none">
+      <path d="M0 64 Q52 44 106 60 T214 57 T318 65 T400 58 L400 110 L0 110Z" fill="#0a141c"/>
+      <path d="M0 84 Q72 67 144 81 T284 85 T400 79 L400 110 L0 110Z" fill="#050b11"/>
+      <g fill="#123026">
+        <path d="M12 110 q-2 -22 1 -34 q5 14 3 34 Z"/>
+        <path d="M18 110 q3 -20 7 -30 q2 16 -2 30 Z"/>
+        <path d="M28 110 q-4 -18 -1 -28 q6 12 4 28 Z"/>
+        <path d="M45 110 q-3 -24 0 -36 q5 16 3 36 Z"/>
+        <path d="M52 110 q4 -18 8 -26 q0 16 -3 26 Z"/>
+        <path d="M62 110 q-3 -20 0 -30 q5 13 2 30 Z"/>
+        <path d="M86 110 q-2 -20 2 -32 q4 14 2 32 Z"/>
+        <path d="M96 110 q3 -16 7 -24 q1 14 -2 24 Z"/>
+        <path d="M108 110 q-4 -22 0 -32 q6 12 3 32 Z"/>
+        <path d="M133 110 q-3 -26 1 -38 q5 16 2 38 Z"/>
+        <path d="M142 110 q2 -18 7 -26 q0 15 -3 26 Z"/>
+        <path d="M154 110 q-3 -20 1 -30 q5 13 2 30 Z"/>
+        <path d="M178 110 q-2 -22 2 -34 q4 15 2 34 Z"/>
+        <path d="M190 110 q3 -16 8 -22 q-1 14 -4 22 Z"/>
+        <path d="M202 110 q-4 -20 -1 -30 q6 12 4 30 Z"/>
+        <path d="M226 110 q-3 -24 0 -36 q5 16 3 36 Z"/>
+        <path d="M236 110 q3 -16 7 -24 q1 14 -2 24 Z"/>
+        <path d="M248 110 q-3 -20 0 -30 q5 13 2 30 Z"/>
+        <path d="M272 110 q-2 -20 2 -32 q4 14 2 32 Z"/>
+        <path d="M282 110 q3 -16 8 -22 q-1 14 -4 22 Z"/>
+        <path d="M294 110 q-4 -22 0 -32 q6 12 3 32 Z"/>
+        <path d="M318 110 q-3 -26 1 -38 q5 16 2 38 Z"/>
+        <path d="M329 110 q2 -18 7 -26 q0 15 -3 26 Z"/>
+        <path d="M340 110 q-3 -20 1 -30 q5 13 2 30 Z"/>
+        <path d="M364 110 q-2 -22 2 -34 q4 15 2 34 Z"/>
+        <path d="M374 110 q3 -16 8 -22 q-1 14 -4 22 Z"/>
+        <path d="M386 110 q-4 -20 -1 -30 q6 12 4 30 Z"/>
+      </g>
+    </svg>
+    <i class="longmeteor" style="top:7%;left:54%"></i>
+    <i class="longmeteor" style="top:20%;left:66%"></i>
+    <i class="longmeteor" style="top:34%;left:46%"></i>
+  </div>
+  <div class="fx fx-cosmos">
+    <div class="solar">
+      <div class="orbit o1"><i class="pl earth"></i></div>
+      <div class="orbit o2"><i class="pl mars"></i></div>
+      <div class="orbit o3"><i class="pl jupiter"></i></div>
+      <div class="sun"></div>
+    </div>
+  </div>
+</div>
+<div class="app">
+  <!-- ===== 侧栏 ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-top">
+      <div class="logo">幕</div>
+      <span class="logo-txt">幕写</span>
+      <button class="side-close" id="sideClose" title="收起侧栏" aria-label="收起侧栏">&times;</button>
+    </div>
+    <div class="side-new">
+      <button id="newDocBtn">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span>新建文档</span>
+      </button>
+    </div>
+    <div class="doc-list" id="docList"></div>
+    <div class="side-foot">
+      <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M2.5 12.5V4l3 4 3-4v8.5M11 8v4.5M11 12.5l2-2M11 12.5l-2-2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>自动保存在本机</span>
+    </div>
+  </aside>
+  <div class="side-mask" id="sideMask"></div>
+
+  <!-- ===== 主区 ===== -->
+  <main class="main">
+    <div class="dochead">
+      <button class="menu-btn" id="menuBtn" title="文档列表" aria-label="文档列表">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <input class="title-input" id="docTitle" value="" placeholder="未命名大纲" maxlength="60">
+      <div class="head-actions">
+        <div class="view-switch" id="viewSwitch">
+          <button data-view="outline" class="active" title="大纲" aria-label="大纲">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M2.5 4h11M5 8h8.5M7.5 12h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span class="vt">大纲</span>
+          </button>
+          <button data-view="map" title="导图" aria-label="导图">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="3" cy="8" r="1.7" stroke="currentColor" stroke-width="1.3"/><circle cx="13" cy="4" r="1.7" stroke="currentColor" stroke-width="1.3"/><circle cx="13" cy="12" r="1.7" stroke="currentColor" stroke-width="1.3"/><path d="M4.7 8h2.6c1.1 0 1.4-.4 1.6-1.4.2-1 .6-2.6 2.4-2.6M4.7 8h2.6c1.1 0 1.4.4 1.6 1.4.2 1 .6 2.6 2.4 2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <span class="vt">导图</span>
+          </button>
+        </div>
+        <button class="iconbtn lvbtn" data-lv="-1" title="反缩进" aria-label="反缩进">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M13 4v8M10 8L6.8 5.4M10 8l-3.2 2.6M3 5.2v5.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="iconbtn lvbtn" data-lv="1" title="缩进" aria-label="缩进">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 4v8M6 8l3.2-2.6M6 8l3.2 2.6M13 5.2v5.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="iconbtn" id="gameBtn" title="休息一下">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 8.5h10v3.5a3.5 3.5 0 01-3.5 3.5h-3A3.5 3.5 0 014 12V8.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M14 9.3h1.1a1.9 1.9 0 010 3.8H14M3.8 17.4h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M7.6 3.4c0 .8-.9 1-.9 1.8M10.3 2.8c0 .9-.9 1.1-.9 1.9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </button>
+        <div class="export-wrap">
+          <button class="iconbtn" id="themeBtn" title="切换主题" aria-label="切换主题"></button>
+          <div class="menu theme-menu" id="themeMenu"></div>
+        </div>
+        <div class="export-wrap">
+          <button class="iconbtn" id="exportBtn" title="导出">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 10.5V2m0 0L5.2 4.8M8 2l2.8 2.8M2.8 10v2.7c0 .7.6 1.3 1.3 1.3h7.8c.7 0 1.3-.6 1.3-1.3V10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="menu" id="exportMenu">
+            <button data-exp="md">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 12.5V4l3 4 3-4v8.5M11 8v4.5M11 12.5l2-2M11 12.5l-2-2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>导出 Markdown</span>
+            </button>
+            <button data-exp="txt">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="3" y="2.5" width="10" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              <span>复制纯文本</span>
+            </button>
+            <button data-exp="json">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 2.5H4.5A1.5 1.5 0 003 4v2.2c0 .9-.5 1.3-1.5 1.8 1 .5 1.5.9 1.5 1.8V12a1.5 1.5 0 001.5 1.5H6M10 2.5h1.5A1.5 1.5 0 0113 4v2.2c0 .9.5 1.3 1.5 1.8-1 .5-1.5.9-1.5 1.8V12a1.5 1.5 0 01-1.5 1.5H10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              <span>导出 JSON 备份</span>
+            </button>
+            <button data-exp="imp">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 11V2.5m0 0L5.2 5.3M8 2.5l2.8 2.8M2.8 10v2.7c0 .7.6 1.3 1.3 1.3h7.8c.7 0 1.3-.6 1.3-1.3V10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 8 7.2)"/></svg>
+              <span>导入 JSON 备份</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section class="stage">
+      <!-- ===== 视图：大纲 ===== -->
+      <div class="ol-wrap" id="olWrap">
+        <div class="ol-inner" id="editor"></div>
+      </div>
+
+      <!-- ===== 视图：思维导图 ===== -->
+      <div class="map-wrap" id="mapWrap">
+        <div class="mm-canvas" id="mmCanvas"></div>
+      </div>
+    </section>
+
+    <div class="statusbar">
+      <span id="stCount">0 项</span>
+      <span id="stWords">0 字</span>
+      <span class="grow"></span>
+      <span class="saved"><i></i>已保存到本机</span>
+    </div>
+  </main>
+</div>
+
+<!-- ===== 休息一下：人生 ===== -->
+<div class="gmask" id="gmask">
+  <div class="gpanel">
+    <div class="ghead">
+      <span class="gtitle">人生</span>
+      <button class="greset" id="lifeReset">重来</button>
+      <button class="gclose" id="gclose" title="关闭">&times;</button>
+    </div>
+    <div class="life-scene" aria-hidden="true">
+      <svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice">
+        <path class="sc-hill" d="M0 134c50-7 84 3 126 0 46-3 70-9 122-5 56 4 96 7 152 1v20H0z"/>
+        <path class="sc-trunk" d="M84 152C88 132 84 114 90 96 96 78 91 52 86 30 84 22 84 12 86 4L89 2C89 12 88 22 91 30 97 52 102 78 97 96 91 114 95 132 94 152Z"/>
+        <g class="sc-branch">
+          <path d="M96 78C118 68 140 62 162 60"/>
+          <path d="M140 62C150 56 158 50 164 44"/>
+          <path d="M94 96C110 90 126 88 142 88"/>
+          <path d="M92 104C80 96 66 92 54 90"/>
+          <path d="M64 94C58 88 54 82 52 75"/>
+          <path d="M88 46C80 40 72 36 64 34"/>
+          <path d="M68 37C62 31 58 25 57 18"/>
+          <path d="M87 26C94 19 102 15 110 13"/>
+        </g>
+        <path class="sc-hill-line" d="M0 134c50-7 84 3 126 0 46-3 70-9 122-5 56 4 96 7 152 1"/>
+        <g class="sc-table">
+          <ellipse class="sc-stone" cx="316" cy="118" rx="50" ry="10"/>
+          <path class="sc-leg" d="M288 126l-3 15M344 126l3 15M296 132h40"/>
+        </g>
+        <g class="sc-cup">
+          <path class="sc-cupbody" d="M296 106h17l-3 9h-11z"/>
+          <path class="sc-cuphandle" d="M313 108c5 0 5 5 1 6"/>
+          <path class="steam s1" d="M301 103c-3-4 3-5 0-10"/>
+          <path class="steam s2" d="M305 103c-3-5 3-6 0-11"/>
+          <path class="steam s3" d="M309 102c-3-4 3-5 0-8"/>
+        </g>
+        <g class="leaf-layer" id="lifeLeaves"></g>
+        <g class="ground-leaves" id="lifeGround"></g>
+      </svg>
+    </div>
+    <div class="life-wrap" id="lifeWrap">
+      <div class="life-stage" id="lifeStage"></div>
+      <div class="life-text" id="lifeText"></div>
+      <div class="life-note" id="lifeNote" style="display:none"></div>
+      <div class="life-opts" id="lifeOpts"></div>
+      <div class="life-stats" id="lifeStats"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="src/app.js"></script>
+<script src="src/life.js"></script>
+</body>
+</html>
