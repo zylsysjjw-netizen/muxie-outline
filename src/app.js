@@ -675,7 +675,7 @@ function download(name, content, mime){
   setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
 }
 
-/* ================= 导入备份 ================= */
+/* ================= 导入：JSON / OPML / FreeMind / Markdown ================= */
 function importDocsFromText(text){
   var data = JSON.parse(text);
   var list = Array.isArray(data.docs) ? data.docs : (data && data.blocks ? [data] : null);
@@ -693,6 +693,145 @@ function importDocsFromText(text){
     save(); renderAll();
   }
   return added;
+}
+
+/* ---- 缩进列表（Markdown / 纯文本）→ 层级 ---- */
+function itemsToBlocks(items){
+  var inds = [], blocks = [], prev = 0;
+  items.forEach(function(it){ if(inds.indexOf(it.indent) < 0) inds.push(it.indent); });
+  inds.sort(function(a, b){ return a - b; });
+  items.forEach(function(it){
+    var lv = inds.indexOf(it.indent);
+    if(lv < 0) lv = 0;
+    if(!blocks.length) lv = 0;
+    else if(lv > prev + 1) lv = prev + 1;
+    prev = lv;
+    blocks.push({ level: Math.min(9, lv), text: it.text });
+  });
+  return blocks;
+}
+function parseIndentText(text){
+  var lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+  var title = '', items = [];
+  lines.forEach(function(raw){
+    if(!raw.trim()) return;
+    var h = raw.match(/^(#{1,6})\s+(.*)$/);
+    if(h){
+      if(!title && !items.length){ title = h[2].trim(); return; }
+      items.push({ indent: (h[1].length - 1) * 2, text: h[2].trim() });
+      return;
+    }
+    var m = raw.match(/^([ \t]*)(?:[-*+]\s+|\d+[.)]\s+|·\s*)?(.*)$/);
+    if(!m) return;
+    var indent = m[1].replace(/\t/g, '  ').length;
+    var txt = (m[2] || '').trim();
+    if(!txt) return;
+    items.push({ indent: indent, text: txt });
+  });
+  return { title: title, blocks: itemsToBlocks(items) };
+}
+
+/* ---- OPML ---- */
+function parseOPML(text){
+  var doc = new DOMParser().parseFromString(text, 'text/xml');
+  if(doc.querySelector('parsererror')) return null;
+  var body = doc.querySelector('body');
+  if(!body) return null;
+  var out = [];
+  (function walk(parent, lv){
+    var kids = parent.children || [];
+    for(var i = 0; i < kids.length; i++){
+      var c = kids[i];
+      if(!c.tagName || c.tagName.toLowerCase() !== 'outline') continue;
+      var t = c.getAttribute('text') || c.getAttribute('title') || '';
+      out.push({ level: lv, text: (t || '').trim() });
+      walk(c, lv + 1);
+    }
+  })(body, 0);
+  var ttl = '';
+  var headTitle = doc.querySelector('head title');
+  if(headTitle) ttl = (headTitle.textContent || '').trim();
+  return { title: ttl, blocks: out };
+}
+
+/* ---- FreeMind (.mm) ---- */
+function parseFreeMind(text){
+  var doc = new DOMParser().parseFromString(text, 'text/xml');
+  if(doc.querySelector('parsererror')) return null;
+  var map = doc.querySelector('map');
+  if(!map) return null;
+  var out = [];
+  (function walk(parent, lv){
+    var kids = parent.children || [];
+    for(var i = 0; i < kids.length; i++){
+      var c = kids[i];
+      if(!c.tagName || c.tagName.toLowerCase() !== 'node') continue;
+      var t = c.getAttribute('TEXT') || c.getAttribute('text') || '';
+      if(!t){
+        for(var k = 0; k < c.children.length; k++){
+          if(c.children[k].tagName.toLowerCase() === 'richcontent'){
+            t = (c.children[k].textContent || '').replace(/\s+/g, ' ').trim();
+            break;
+          }
+        }
+      }
+      out.push({ level: lv, text: (t || '').trim() });
+      walk(c, lv + 1);
+    }
+  })(map, 0);
+  return { title: '', blocks: out };
+}
+
+/* ---- 统一入口：按内容自动识别格式 ---- */
+function importAnyFile(name, text){
+  var lower = String(name || '').toLowerCase();
+  var added = 0;
+
+  if(/\.xmind$/.test(lower)){
+    toast('XMind 文件暂不支持，请另存为 OPML 或 Markdown 再导入');
+    return 0;
+  }
+  if(/\.json$/.test(lower) || /^\s*[\{\[]/.test(text)){
+    try{ added = importDocsFromText(text); }catch(e){ added = 0; }
+    if(added) return added;
+  }
+
+  var parsed = null;
+  if(/\.mm$/.test(lower) || /<map[\s>]/i.test(text)) parsed = parseFreeMind(text);
+  if(!parsed && (/\.opml$/i.test(lower) || /\.xml$/i.test(lower) || /<opml[\s>]/i.test(text))) parsed = parseOPML(text);
+  if(!parsed) parsed = parseIndentText(text);
+
+  if(!parsed || !parsed.blocks || !parsed.blocks.length){ toast('没有解析到内容'); return 0; }
+
+  var doc = {
+    id: uid(),
+    title: parsed.title || (String(name || '').replace(/\.[^.]+$/, '') || '导入的大纲'),
+    blocks: parsed.blocks.map(function(b){ return makeBlock(b.text, Math.max(0, Math.min(9, b.level | 0))); })
+  };
+  store.docs.push(doc);
+  store.currentId = doc.id;
+  save(); renderAll();
+  return 1;
+}
+window.MX = { importAnyFile: importAnyFile, parseIndentText: parseIndentText, parseOPML: parseOPML, parseFreeMind: parseFreeMind };
+
+var importInput = document.getElementById('importFile');
+if(importInput){
+  importInput.addEventListener('change', function(){
+    var f = importInput.files && importInput.files[0];
+    if(!f) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      try{
+        var n = importAnyFile(f.name, fr.result);
+        if(n) toast('已导入「' + cur().title + '」');
+      }catch(err){
+        toast('文件格式不对，无法导入');
+      }
+    };
+    fr.readAsText(f);
+    importInput.value = '';
+  });
 }
 
 els.exportMenu.addEventListener('click', function(e){
@@ -716,24 +855,7 @@ els.exportMenu.addEventListener('click', function(e){
     toast('已导出 JSON 备份');
   }
   if(btn.dataset.exp === 'imp'){
-    var picker = document.createElement('input');
-    picker.type = 'file';
-    picker.accept = '.json,application/json';
-    picker.onchange = function(){
-      var f = picker.files && picker.files[0];
-      if(!f) return;
-      var fr = new FileReader();
-      fr.onload = function(){
-        try{
-          var n = importDocsFromText(fr.result);
-          toast(n ? ('已导入 ' + n + ' 个文档') : '没有可导入的内容');
-        }catch(err){
-          toast('文件格式不对，无法导入');
-        }
-      };
-      fr.readAsText(f);
-    };
-    picker.click();
+    if(importInput) importInput.click();
     els.exportMenu.classList.remove('open');
     return;
   }
