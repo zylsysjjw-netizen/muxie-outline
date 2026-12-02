@@ -331,8 +331,11 @@ svg{display:block}
   border-top:1px solid var(--line);color:var(--sub);font-size:11px;background:var(--bg);
 }
 .statusbar .grow{flex:1}
-.saved{display:flex;align-items:center;gap:5px}
+.saved{display:flex;align-items:center;gap:5px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.saved:hover{color:var(--text2)}
 .saved i{width:5px;height:5px;border-radius:50%;background:#34c759;display:block}
+.saved.dirty{color:#c9861f}
+.saved.dirty i{background:#e0a03a}
 
 /* ---------- toast ---------- */
 .toast{
@@ -455,7 +458,7 @@ svg{display:block}
   .map-wrap{padding:20px 14px}
   .statusbar{display:none}
   body{-webkit-tap-highlight-color:transparent}
-  /* 触屏无 hover：折牍箭头常显，子项圆点让位 */
+  /* 触屏无 hover：折叠箭头常显，子项圆点让位 */
   .blk{padding-left:calc(var(--lv) * 17px)}
   .handle{width:26px;flex:0 0 26px;height:38px}
   .blk.has-child .dot{opacity:0}
