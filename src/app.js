@@ -41,13 +41,13 @@ function defaultDoc(){
       makeBlock('欢迎使用幕写', 0),
       makeBlock('按 Enter 新建一行', 1),
       makeBlock('按 Tab 缩进，Shift + Tab 反缩进', 1),
-      makeBlock('鼠标移到圆点上可以折牍子项', 1),
+      makeBlock('鼠标移到圆点上可以折叠子项', 1),
       makeBlock('把光标放在行首按 Backspace 可以降级或合并', 1),
       makeBlock('Alt + ↑ / ↓ 整块上下移动', 1),
       makeBlock('点右上角切到「导图」', 0),
       makeBlock('大纲会即时生成思维导图', 1),
-      makeBlock('点击导图节点可以折牍分支', 1),
-      makeBlock('内容自动保存在本机浏览器', 0)
+      makeBlock('点击导图节点可以折叠分支', 1),
+      makeBlock('内容不会自动保存，按 Ctrl + S 存成文件', 0)
     ]
   };
 }
@@ -72,12 +72,64 @@ var store = (function(){
   return { docs:[d], currentId:d.id, view:'outline', theme:'light' };
 })();
 
-var saveTimer = null;
+/* 不再自动保存：任何改动只标记「未保存」，由用户按 Ctrl+S 主动存盘 */
+var dirty = false;
+var fileHandle = null;
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function setSaveState(txt, isDirty){
+  var el = document.getElementById('saveState');
+  if(!el) return;
+  el.classList.toggle('dirty', !!isDirty);
+  el.innerHTML = '<i></i>' + txt;
+}
 function save(){
-  if(saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(function(){
-    try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }catch(e){}
-  }, 180);
+  dirty = true;
+  setSaveState('未保存 · 点此保存', true);
+}
+function writeLocalCopy(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }catch(e){}
+}
+function markSaved(name){
+  dirty = false;
+  var d = new Date();
+  setSaveState('已保存 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + (name ? ' · ' + name : ''), false);
+}
+function saveToFile(forceAs){
+  var text = JSON.stringify(store, null, 2);
+  var base = String(cur().title || '幕写大纲').replace(/[\\/:*?"<>|\n\r\t]/g, '_').slice(0, 40) || '幕写大纲';
+  var fname = base + '.json';
+  function ok(name){ writeLocalCopy(); markSaved(name); toast('已保存'); }
+  function fallback(msg){
+    download(fname, text, 'application/json');
+    writeLocalCopy(); markSaved('');
+    toast(msg || '已保存到下载目录');
+  }
+  if(!window.showSaveFilePicker){ fallback('浏览器不支持选位置，已保存到下载目录'); return; }
+  if(fileHandle && !forceAs){
+    fileHandle.createWritable()
+      .then(function(w){ return w.write(text).then(function(){ return w.close(); }); })
+      .then(function(){ writeLocalCopy(); markSaved(fileHandle.name); toast('已保存'); })
+      .catch(function(err){
+        if(err && err.name === 'AbortError') return;
+        fileHandle = null;
+        fallback('原文件写入失败，已保存到下载目录');
+      });
+    return;
+  }
+  window.showSaveFilePicker({
+    suggestedName: fname,
+    types: [{ description: '幕写大纲备份', accept: { 'application/json': ['.json'] } }]
+  }).then(function(h){
+    fileHandle = h;
+    return h.createWritable();
+  }).then(function(w){
+    return w.write(text).then(function(){ return w.close(); });
+  }).then(function(){
+    ok(fileHandle ? fileHandle.name : fname);
+  }).catch(function(err){
+    if(err && err.name === 'AbortError'){ toast('已取消保存'); return; }
+    fallback('无法弹出保存位置，已保存到下载目录');
+  });
 }
 function cur(){
   for(var i=0;i<store.docs.length;i++){ if(store.docs[i].id === store.currentId) return store.docs[i]; }
@@ -864,8 +916,18 @@ els.exportMenu.addEventListener('click', function(e){
 
 document.addEventListener('keydown', function(e){
   if(!(e.ctrlKey || e.metaKey)) return;
-  if(e.key === 's'){ e.preventDefault(); save(); toast('已保存'); }
+  if(e.key === 's' || e.key === 'S'){ e.preventDefault(); saveToFile(e.shiftKey); return; }
   if(e.key === 'e'){ e.preventDefault(); els.exportMenu.classList.toggle('open'); }
+});
+
+/* 保存按钮 / 状态栏：主动存盘，首次会弹出「另存为」询问位置 */
+var saveBtnEl = document.getElementById('saveBtn');
+if(saveBtnEl) saveBtnEl.addEventListener('click', function(){ saveToFile(false); });
+var saveStateEl = document.getElementById('saveState');
+if(saveStateEl) saveStateEl.addEventListener('click', function(){ saveToFile(false); });
+window.addEventListener('beforeunload', function(e){
+  if(!dirty) return;
+  e.preventDefault(); e.returnValue = '';
 });
 
 window.addEventListener('resize', function(){
@@ -873,4 +935,6 @@ window.addEventListener('resize', function(){
 });
 
 renderAll();
+if(localStorage.getItem(LS_KEY)) setSaveState('已保存到本机 · 点此另存', false);
+else save();
 })();
